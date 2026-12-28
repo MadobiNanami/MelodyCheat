@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MelodyCheat</string>
+
+    <!-- 底部导航栏 -->
+    <string name="nav_control">控制</string>
+    <string name="nav_diagnostics">诊断</string>
+    <string name="nav_settings">设置</string>
+    <string name="nav_about">关于</string>
+
+    <!-- 通用操作 -->
+    <string name="action_refresh">刷新</string>
+    <string name="action_connect">连接</string>
+    <string name="action_disconnect">断开</string>
+    <string name="action_clear">清空</string>
+    <string name="action_copy_export">复制脱敏日志</string>
+    <string name="action_send">发送</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_grant">授予权限</string>
+    <string name="action_reprobe">重新探测</string>
+    <string name="action_back">返回</string>
+
+    <!-- 权限引导 -->
+    <string name="perm_bt_title">需要蓝牙连接权限</string>
+    <string name="perm_bt_desc">授予「附近设备」权限后，MelodyCheat 才能检测已连接的 OPPO / OnePlus / realme 耳机并建立 RFCOMM 控制通道。</string>
+
+    <!-- 控制页 -->
+    <string name="control_no_device">未连接耳机</string>
+    <string name="control_no_device_hint">请先在系统蓝牙中连接耳机，或点击下方按钮手动选择设备探测。</string>
+    <string name="control_select_device">切换 / 手动选择设备</string>
+    <string name="control_sheet_title">选择蓝牙耳机</string>
+    <string name="control_section_connected">当前已连接音频设备</string>
+    <string name="control_section_paired">系统已配对设备</string>
+    <string name="control_no_candidates">未发现已配对的蓝牙设备。</string>
+    <string name="control_badge_rfcomm_ready">RFCOMM 已连接</string>
+    <string name="control_badge_connecting">正在连接…</string>
+    <string name="control_badge_handshaking">正在握手…</string>
+    <string name="control_badge_reconnecting">重连中…</string>
+    <string name="control_badge_error">连接异常</string>
+    <string name="control_badge_idle">空闲</string>
+    <string name="control_badge_root_ready">Root 增强已就绪</string>
+    <string name="control_badge_rfcomm_only">纯 RFCOMM 模式</string>
+    <string name="control_conflict_title">检测到可能的 RFCOMM 通道冲突</string>
+    <string name="control_conflict_desc">以下进程 (%1$s) 可能正占用 UUID 079A 通道，请前往诊断页查看排查信息。</string>
+    <string name="control_open_diagnostics">前往诊断页</string>
+
+    <!-- 低延迟主控卡 -->
+    <string name="control_ll_title">低延迟模式（游戏模式）</string>
+    <string name="control_ll_subtitle_on">耳机固件已确认开启低延迟</string>
+    <string name="control_ll_subtitle_off">当前处于常规延迟模式</string>
+    <string name="control_ll_subtitle_pending">正在下发指令并等待回读校验…</string>
+    <string name="control_ll_subtitle_disconnected">连接受控耳机后即可切换</string>
+    <string name="control_protocol_summary">UUID %1$s · Feature 0x%2$s</string>
+    <string name="control_audio_stream_label">手机侧蓝牙音频流</string>
+
+    <!-- 单设备快捷选项 -->
+    <string name="control_options_title">当前设备选项（按 MAC 独立记忆）</string>
+    <string name="control_auto_enable_title">连接时自动开启低延迟</string>
+    <string name="control_auto_enable_desc">检测到该耳机接入蓝牙时自动建链并开启低延迟模式。</string>
+    <string name="control_feature_strategy_title">Feature ID 策略</string>
+    <string name="strategy_auto">自动识别</string>
+    <string name="strategy_force_28">强制 0x28</string>
+    <string name="strategy_force_06">强制 0x06</string>
+    <string name="strategy_dual">双发 (0x28 + 0x06)</string>
+
+    <string name="control_root_policy_title">Root 音频流协同策略</string>
+    <string name="control_root_policy_unavailable">未授权或未启用 Root 服务，当前仅生效耳机侧 RFCOMM 低延迟。</string>
+    <string name="policy_rfcomm_only">仅耳机 RFCOMM（零断音风险）</string>
+    <string name="policy_lhdc_ll">LHDC 低延迟位</string>
+    <string name="policy_a2dp_low_buffer">A2DP 低缓冲切换与恢复</string>
+    <string name="policy_standard_lea">标准 LE Audio (LC3) 切换</string>
+
+    <!-- 诊断页 -->
+    <string name="diag_env_title">环境与权限状态</string>
+    <string name="diag_bt_perm">蓝牙连接权限</string>
+    <string name="diag_bt_granted">已授予</string>
+    <string name="diag_bt_denied">未授予</string>
+    <string name="diag_root_status">Root 特权服务</string>
+    <string name="diag_conflict_status">RFCOMM 通道冲突</string>
+    <string name="diag_conflict_none">未检测到冲突进程</string>
+    <string name="diag_logs_title">实时协议与事件日志</string>
+    <string name="diag_logs_empty">暂无日志记录。</string>
+    <string name="diag_logs_copied">已复制脱敏日志到剪贴板</string>
+    <string name="diag_filter_all">全部</string>
+    <string name="diag_filter_hex">TX / RX</string>
+    <string name="diag_filter_errors">警告 / 错误</string>
+    <string name="diag_hex_title">手动 OPOv1 Hex 调试工具</string>
+    <string name="diag_hex_placeholder">例如 AA 07 00 00 03 01 F0 00 00</string>
+    <string name="diag_quick_pid">0x0103 查型号</string>
+    <string name="diag_quick_status">0x010D 查状态</string>
+    <string name="diag_quick_battery">0x0106 查电量</string>
+    <string name="diag_stack_title">蓝牙栈快照（Root）</string>
+    <string name="diag_stack_root_hint">启用并授权 Root 后可刷新查看 dumpsys bluetooth_manager 中的 A2DP/LE Audio 状态。</string>
+    <string name="diag_stack_empty">点击「刷新」采集当前 A2DP 与 LE Audio 路由快照。</string>
+
+    <!-- 设置页 -->
+    <string name="settings_section_root">Root 增强设置</string>
+    <string name="settings_root_enable_title">启用 Root 特权服务</string>
+    <string name="settings_root_enable_desc">通过 UID=0 RootService 读取手机端音频流状态并支持可选音频协同策略。</string>
+    <string name="settings_root_autobind_title">启动时自动绑定 RootService</string>
+    <string name="settings_root_autobind_desc">打开应用时自动探测并绑定特权蓝牙服务。</string>
+    <string name="settings_root_reprobe_title">重新探测 Root 状态与通道冲突</string>
+
+    <string name="settings_section_background">后台与快捷入口</string>
+    <string name="settings_keep_alive_title">保持后台连接</string>
+    <string name="settings_keep_alive_desc">在受管耳机连接期间运行低优先级前台服务，耳机断开后自动停止。</string>
+    <string name="settings_auto_reconnect_title">RFCOMM 自动重连</string>
+    <string name="settings_auto_reconnect_desc">通道异常断开时按指数退避策略尝试自动恢复。</string>
+    <string name="settings_notif_toggle_title">通知栏快捷控制按钮</string>
+    <string name="settings_notif_toggle_desc">在常驻通知上显示一键开关低延迟模式操作按钮。</string>
+    <string name="settings_qs_tile_title">添加系统下拉快捷磁贴</string>
+    <string name="settings_qs_tile_desc">无需打开 App，在控制中心一键切换当前耳机低延迟模式。</string>
+    <string name="settings_qs_tile_manual_hint">请下拉系统快捷设置面板，点击编辑并将 MelodyCheat 磁贴拖入面板。</string>
+
+    <string name="settings_section_memory">设备记忆管理</string>
+    <string name="settings_memory_empty">尚未保存任何耳机配置。</string>
+    <string name="settings_snapshots_count">已缓存 A2DP 还原快照：%1$d 份</string>
+    <string name="settings_clear_memories">清除全部设备记忆</string>
+    <string name="settings_clear_dialog_title">清除全部已保存设备？</string>
+    <string name="settings_clear_dialog_body">将清除所有按 MAC 保存的 UUID 缓存、Feature ID 策略、自动开启开关与 A2DP 还原快照。</string>
+
+    <string name="settings_section_general">常规与关于</string>
+    <string name="settings_language_title">应用语言</string>
+    <string name="settings_language_desc">在系统设置中切换界面语言（默认 English，支持简体中文）。</string>
+    <string name="settings_about_desc">应用版本、构建信息、开源协议与致谢。</string>
+
+    <!-- 关于页 -->
+    <string name="about_tagline">面向 Android Custom ROMs 的独立开源 OPPO / OnePlus / realme 耳机低延迟控制工具。</string>
+    <string name="about_version_label">版本号</string>
+    <string name="about_build_label">构建类型</string>
+    <string name="about_license_label">开源协议</string>
+    <string name="about_boundaries_title">通道能力边界说明</string>
+    <string name="about_boundaries_body">• SPP / RFCOMM (OPOv1)：核心主通道，跨 Custom ROM 通用，仅需普通蓝牙权限。\n• A2DP / LE Audio (Root)：可选手机端音频流增强，依赖目标 ROM 蓝牙栈能力。\n• HFP 私有 AT 握手：需注入蓝牙进程，明确不在本纯 App 范围内。</string>
+    <string name="about_credits_title">参考与致谢</string>
+    <string name="about_credits_body">协议帧规范、机型能力表与蓝牙栈反射适配参考自开源项目 OppoPods 与 MelodyCodecTweaker。</string>
+
+    <!-- 前台服务与快捷磁贴 -->
+    <string name="notification_channel_name">耳机连接状态</string>
+    <string name="notification_channel_desc">已连接欧加系耳机的低延迟状态与电量常驻通知。</string>
+    <string name="notification_action_turn_on">开启低延迟</string>
+    <string name="notification_action_turn_off">关闭低延迟</string>
+    <string name="status_low_latency_on">低延迟已开启</string>
+    <string name="status_low_latency_off">低延迟已关闭</string>
+    <string name="status_connecting">连接中…</string>
+    <string name="tile_label_low_latency">低延迟模式</string>
+    <string name="tile_state_on">已开启</string>
+    <string name="tile_state_off">已关闭</string>
+    <string name="tile_state_disconnected">未连接</string>
+</resources>

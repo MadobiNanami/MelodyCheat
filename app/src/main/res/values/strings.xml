@@ -1,3 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MelodyCheat</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_control">Control</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_about">About</string>
+
+    <!-- Common -->
+    <string name="action_refresh">Refresh</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_copy_export">Copy Masked Logs</string>
+    <string name="action_send">Send</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_grant">Grant Permission</string>
+    <string name="action_reprobe">Re-probe</string>
+    <string name="action_back">Back</string>
+
+    <!-- Permissions -->
+    <string name="perm_bt_title">Bluetooth Permission Required</string>
+    <string name="perm_bt_desc">Grant Nearby Devices permission so MelodyCheat can detect connected OPPO / OnePlus / realme earbuds and open the RFCOMM channel.</string>
+
+    <!-- Control Screen -->
+    <string name="control_no_device">No Earbud Connected</string>
+    <string name="control_no_device_hint">Connect your earbuds via system Bluetooth or pick one manually below.</string>
+    <string name="control_select_device">Select / Switch Device</string>
+    <string name="control_sheet_title">Choose Bluetooth Earbud</string>
+    <string name="control_section_connected">Connected Audio Devices</string>
+    <string name="control_section_paired">Paired Devices</string>
+    <string name="control_no_candidates">No paired Bluetooth devices found.</string>
+    <string name="control_badge_rfcomm_ready">RFCOMM Ready</string>
+    <string name="control_badge_connecting">Connecting…</string>
+    <string name="control_badge_handshaking">Handshaking…</string>
+    <string name="control_badge_reconnecting">Reconnecting…</string>
+    <string name="control_badge_error">Disconnected</string>
+    <string name="control_badge_idle">Idle</string>
+    <string name="control_badge_root_ready">Root Enhanced</string>
+    <string name="control_badge_rfcomm_only">Pure RFCOMM</string>
+    <string name="control_conflict_title">Possible RFCOMM Channel Conflict</string>
+    <string name="control_conflict_desc">Another app (%1$s) may be holding UUID 079A. Open Diagnostics for details.</string>
+    <string name="control_open_diagnostics">Open Diagnostics</string>
+
+    <!-- Low Latency Card -->
+    <string name="control_ll_title">Low Latency Mode</string>
+    <string name="control_ll_subtitle_on">Game mode active (confirmed by earbud)</string>
+    <string name="control_ll_subtitle_off">Standard latency mode</string>
+    <string name="control_ll_subtitle_pending">Sending command &amp; verifying readback…</string>
+    <string name="control_ll_subtitle_disconnected">Connect earbuds first to toggle</string>
+    <string name="control_protocol_summary">UUID %1$s · Feature 0x%2$s</string>
+    <string name="control_audio_stream_label">Phone Audio Stream</string>
+
+    <!-- Per-Device Quick Options -->
+    <string name="control_options_title">Device Options</string>
+    <string name="control_auto_enable_title">Auto-enable on Connect</string>
+    <string name="control_auto_enable_desc">Automatically enable low latency when this earbud connects.</string>
+    <string name="control_feature_strategy_title">Feature ID Strategy</string>
+    <string name="strategy_auto">Auto</string>
+    <string name="strategy_force_28">Force 0x28</string>
+    <string name="strategy_force_06">Force 0x06</string>
+    <string name="strategy_dual">Dual (0x28 + 0x06)</string>
+
+    <string name="control_root_policy_title">Root Audio Stream Policy</string>
+    <string name="control_root_policy_unavailable">Root service unavailable. Only earbud-side RFCOMM low latency is active.</string>
+    <string name="policy_rfcomm_only">Earbud RFCOMM Only (Zero Glitch)</string>
+    <string name="policy_lhdc_ll">LHDC Low Latency Bit</string>
+    <string name="policy_a2dp_low_buffer">A2DP Low-Buffer Switch</string>
+    <string name="policy_standard_lea">Standard LE Audio (LC3)</string>
+
+    <!-- Diagnostics Screen -->
+    <string name="diag_env_title">Environment &amp; Permissions</string>
+    <string name="diag_bt_perm">Bluetooth Permission</string>
+    <string name="diag_bt_granted">Granted</string>
+    <string name="diag_bt_denied">Missing</string>
+    <string name="diag_root_status">RootService</string>
+    <string name="diag_conflict_status">RFCOMM Conflicts</string>
+    <string name="diag_conflict_none">None detected</string>
+    <string name="diag_logs_title">Live Protocol &amp; Event Log</string>
+    <string name="diag_logs_empty">No logs recorded yet.</string>
+    <string name="diag_logs_copied">Masked logs copied to clipboard</string>
+    <string name="diag_filter_all">All</string>
+    <string name="diag_filter_hex">TX / RX</string>
+    <string name="diag_filter_errors">Warn / Error</string>
+    <string name="diag_hex_title">Manual OPOv1 Hex Debugger</string>
+    <string name="diag_hex_placeholder">e.g. AA 07 00 00 03 01 F0 00 00</string>
+    <string name="diag_quick_pid">0x0103 PID</string>
+    <string name="diag_quick_status">0x010D Status</string>
+    <string name="diag_quick_battery">0x0106 Battery</string>
+    <string name="diag_stack_title">Bluetooth Stack Snapshot (Root)</string>
+    <string name="diag_stack_root_hint">Enable &amp; grant Root to inspect dumpsys bluetooth_manager A2DP/LE Audio state.</string>
+    <string name="diag_stack_empty">Tap Refresh to collect A2DP &amp; LE Audio state.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_section_root">Root Enhancement</string>
+    <string name="settings_root_enable_title">Enable Root Service</string>
+    <string name="settings_root_enable_desc">Use UID=0 RootService to inspect A2DP/LE Audio stream and apply optional policies.</string>
+    <string name="settings_root_autobind_title">Auto-bind RootService on Launch</string>
+    <string name="settings_root_autobind_desc">Connect privileged Bluetooth service automatically when app starts.</string>
+    <string name="settings_root_reprobe_title">Re-probe Root &amp; Conflicts</string>
+
+    <string name="settings_section_background">Background &amp; Quick Access</string>
+    <string name="settings_keep_alive_title">Keep Background Connection</string>
+    <string name="settings_keep_alive_desc">Run a low-priority foreground service while managed earbuds stay connected.</string>
+    <string name="settings_auto_reconnect_title">Auto-reconnect RFCOMM</string>
+    <string name="settings_auto_reconnect_desc">Use exponential backoff to recover dropped RFCOMM links.</string>
+    <string name="settings_notif_toggle_title">Notification Quick Toggle</string>
+    <string name="settings_notif_toggle_desc">Show a one-tap low latency toggle button in the ongoing notification.</string>
+    <string name="settings_qs_tile_title">Add Quick Settings Tile</string>
+    <string name="settings_qs_tile_desc">Toggle low latency directly from the system Quick Settings shade.</string>
+    <string name="settings_qs_tile_manual_hint">Swipe down Quick Settings, tap Edit, and drag MelodyCheat tile into place.</string>
+
+    <string name="settings_section_memory">Saved Device Memory</string>
+    <string name="settings_memory_empty">No saved earbuds yet.</string>
+    <string name="settings_snapshots_count">Saved A2DP restore snapshots: %1$d</string>
+    <string name="settings_clear_memories">Clear All Device Memories</string>
+    <string name="settings_clear_dialog_title">Clear All Saved Devices?</string>
+    <string name="settings_clear_dialog_body">This removes all per-device UUID caches, Feature ID strategies, auto-enable flags, and A2DP restore snapshots.</string>
+
+    <string name="settings_section_general">General</string>
+    <string name="settings_language_title">App Language</string>
+    <string name="settings_language_desc">Switch between English and Simplified Chinese in Android settings.</string>
+    <string name="settings_about_desc">Version info, open-source license, and credits.</string>
+
+    <!-- About Screen -->
+    <string name="about_tagline">Standalone OPOv1 low-latency controller for OPPO / OnePlus / realme earbuds on Android Custom ROMs.</string>
+    <string name="about_version_label">Version</string>
+    <string name="about_build_label">Build Type</string>
+    <string name="about_license_label">Open Source License</string>
+    <string name="about_boundaries_title">Capability Boundaries</string>
+    <string name="about_boundaries_body">• SPP / RFCOMM (OPOv1): Works on any Custom ROM with standard Bluetooth permission.\n• A2DP / LE Audio (Root): Optional phone-side enhancement dependent on ROM Bluetooth stack.\n• HFP Proprietary AT: Out of scope without Xposed/LSPosed injection.</string>
+    <string name="about_credits_title">Acknowledgements</string>
+    <string name="about_credits_body">Protocol framing, model catalog, and Bluetooth reflection patterns inspired by OppoPods and MelodyCodecTweaker.</string>
+
+    <!-- Foreground Service & Tile -->
+    <string name="notification_channel_name">Earbud Session</string>
+    <string name="notification_channel_desc">Persistent status for connected OPPO/OnePlus/realme earbuds.</string>
+    <string name="notification_action_turn_on">Enable Low Latency</string>
+    <string name="notification_action_turn_off">Disable Low Latency</string>
+    <string name="status_low_latency_on">Low Latency ON</string>
+    <string name="status_low_latency_off">Low Latency OFF</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="tile_label_low_latency">Low Latency</string>
+    <string name="tile_state_on">ON</string>
+    <string name="tile_state_off">OFF</string>
+    <string name="tile_state_disconnected">Disconnected</string>
 </resources>
