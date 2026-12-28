@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 受管耳机连接期间按需运行的前台服务。
@@ -35,6 +36,10 @@ class LowLatencyForegroundService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var observerJob: Job? = null
+    private val pendingConnectJobs = AtomicInteger(0)
+
+    @Volatile
+    private var hasEnteredActivePhase = false
 
     override fun onCreate() {
         super.onCreate()
@@ -61,15 +66,27 @@ class LowLatencyForegroundService : Service() {
                 val mac = intent.getStringExtra(AppConstants.EXTRA_DEVICE_MAC)
                 val autoTrigger = intent.getBooleanExtra(AppConstants.EXTRA_AUTO_TRIGGER, false)
                 if (!mac.isNullOrBlank()) {
+                    pendingConnectJobs.incrementAndGet()
                     scope.launch {
-                        val device = repository.discovery.refreshDevices()
-                            .firstOrNull { it.mac.equals(mac, ignoreCase = true) }
-                        repository.connectDevice(
-                            mac = mac,
-                            deviceName = device?.name ?: mac,
-                            preferredUuid = device?.preferredUuid,
-                            autoTriggerLowLatency = autoTrigger,
-                        )
+                        try {
+                            val device = repository.discovery.refreshDevices()
+                                .firstOrNull { it.mac.equals(mac, ignoreCase = true) }
+                            repository.connectDevice(
+                                mac = mac,
+                                deviceName = device?.name ?: mac,
+                                preferredUuid = device?.preferredUuid,
+                                autoTriggerLowLatency = autoTrigger,
+                                skipIfActive = true,
+                            )
+                        } finally {
+                            if (pendingConnectJobs.decrementAndGet() == 0 &&
+                                repository.sessionState.value.phase == SessionPhase.IDLE
+                            ) {
+                                AppLogger.d(TAG, "连接任务结束且会话仍为空闲，停止前台保活服务")
+                                stopForeground(STOP_FOREGROUND_REMOVE)
+                                stopSelf()
+                            }
+                        }
                     }
                 }
             }
@@ -99,8 +116,10 @@ class LowLatencyForegroundService : Service() {
                 repository.sessionState,
                 repository.preferences.globalSettings,
             ) { state, settings -> state to settings }.collect { (state, settings) ->
-                if (state.phase == SessionPhase.IDLE) {
-                    AppLogger.d(TAG, "会话已空闲，停止前台保活服务")
+                if (state.phase != SessionPhase.IDLE) {
+                    hasEnteredActivePhase = true
+                } else if (hasEnteredActivePhase && pendingConnectJobs.get() == 0) {
+                    AppLogger.d(TAG, "会话已回到空闲，停止前台保活服务")
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return@collect

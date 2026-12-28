@@ -67,10 +67,12 @@ object AppConstants {
     // 会话协议时序与重连参数
     const val HANDSHAKE_INITIAL_DELAY_MS = 250L
     const val HANDSHAKE_STEP_DELAY_MS = 50L
+    const val HANDSHAKE_RESPONSE_TIMEOUT_MS = 1_200L
     const val ACK_TIMEOUT_MS = 1_500L
     const val VERIFY_READBACK_DELAY_MS = 300L
     const val VERIFY_WAIT_TIMEOUT_MS = 1_200L
     const val AUTO_ENABLE_MAX_ATTEMPTS = 3
+    const val CONNECT_BROADCAST_DEBOUNCE_MS = 4_000L
     const val RECONNECT_BASE_DELAY_MS = 3_000L
     const val RECONNECT_MAX_DELAY_MS = 60_000L
     const val ROOT_BIND_TIMEOUT_MS = 4_000L

@@ -121,14 +121,25 @@ class MelodyCheatRepository(
      * @param deviceName 设备显示名称
      * @param preferredUuid 发现阶段探测到的优先 UUID（可空）
      * @param autoTriggerLowLatency 是否在握手就绪后执行自动开启低延迟流程
+     * @param skipIfActive 若目标设备当前已在连接/握手/就绪态，是否直接复用避免重复拆建链
      */
     suspend fun connectDevice(
         mac: String,
         deviceName: String,
         preferredUuid: String? = null,
         autoTriggerLowLatency: Boolean = false,
+        skipIfActive: Boolean = false,
     ): Boolean {
         val normalizedMac = AppPreferencesRepository.normalizeMac(mac)
+        val current = sessionState.value
+        if (skipIfActive &&
+            current.deviceMac?.equals(normalizedMac, ignoreCase = true) == true &&
+            current.phase in setOf(SessionPhase.CONNECTING, SessionPhase.HANDSHAKING, SessionPhase.READY)
+        ) {
+            AppLogger.d(TAG, "目标设备会话已活跃，跳过重复建链: $normalizedMac")
+            return current.phase == SessionPhase.READY
+        }
+
         val memory = preferences.getDeviceConfig(normalizedMac)
         preferences.updateDeviceConfig(normalizedMac) {
             it.copy(displayName = deviceName.ifBlank { it.displayName })
@@ -158,6 +169,12 @@ class MelodyCheatRepository(
                 if (outcome.success) {
                     applyRootPolicyForTarget(normalizedMac, enabled = true, memory = memory)
                 }
+            } else if (sessionState.value.lowLatencyEnabled != true &&
+                preferences.getRestoreSnapshot(normalizedMac) != null
+            ) {
+                // 若上次因物理断链保留了 A2DP/LE Audio 还原快照，在重连后自动恢复原配置
+                AppLogger.i(TAG, "检测到历史音频还原快照，重连后自动恢复: $normalizedMac")
+                restoreRootSnapshotIfPresent(normalizedMac)
             }
             refreshAudioStreamSnapshot(normalizedMac)
         }
@@ -192,12 +209,17 @@ class MelodyCheatRepository(
         LowLatencyTileService.requestTileUpdate(appContext)
     }
 
-    /** 耳机物理 ACL 断开时调用：清理会话、必要时恢复音频快照并停止前台保活服务。 */
+    /**
+     * 耳机物理 ACL 断开时调用：清理会话并停止前台保活服务。
+     * 此时耳机已断链无法立即生效 A2DP Codec 写入，故保留已持久化的 RestoreSnapshot 待下次重连自动恢复。
+     */
     suspend fun handlePhysicalDisconnect(mac: String) {
         val normalized = AppPreferencesRepository.normalizeMac(mac)
         if (sessionState.value.deviceMac?.equals(normalized, ignoreCase = true) == true) {
             AppLogger.i(TAG, "检测到受管耳机物理断开: $normalized")
-            restoreRootSnapshotIfPresent(normalized)
+            if (preferences.getRestoreSnapshot(normalized) != null) {
+                AppLogger.i(TAG, "保留音频还原快照，待下次重连耳机后自动恢复原配置: $normalized")
+            }
             session.disconnect()
             LowLatencyForegroundService.stop(appContext)
         }
@@ -342,7 +364,7 @@ class MelodyCheatRepository(
         }
         val result = rootClient.restoreAudioPolicy(mac, param)
         AppLogger.i(TAG, "Root 策略还原结果: success=${result.success} msg=${result.message}")
-        if (saved != null) {
+        if (saved != null && result.success) {
             preferences.clearRestoreSnapshot(mac)
         }
         result.snapshotAfter?.let { _audioSnapshot.value = it }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -112,6 +113,12 @@ class LowLatencySession(
 
     @Volatile
     private var statusReadbackWaiter: CompletableDeferred<SwitchStatus>? = null
+
+    @Volatile
+    private var handshakePidWaiter: CompletableDeferred<String>? = null
+
+    @Volatile
+    private var handshakeStatusWaiter: CompletableDeferred<SwitchStatus>? = null
 
     private var readerJob: Job? = null
     private var reconnectJob: Job? = null
@@ -415,21 +422,39 @@ class LowLatencySession(
     }
 
     private suspend fun runHandshakeSequence(activeTransport: PodTransport) {
-        delay(AppConstants.HANDSHAKE_INITIAL_DELAY_MS)
-        if (transport !== activeTransport) return
-        activeTransport.write(OppoPackets.buildHandshake(seq = nextSeq()))
-        delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
-        if (transport !== activeTransport) return
-        activeTransport.write(OppoPackets.buildQueryProductId(seq = nextSeq()))
-        delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
-        if (transport !== activeTransport) return
-        activeTransport.write(OppoPackets.buildQueryNotificationSupport(seq = nextSeq()))
-        delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
-        if (transport !== activeTransport) return
-        activeTransport.write(OppoPackets.buildQueryStatus(seq = nextSeq()))
-        delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
-        if (transport !== activeTransport) return
-        activeTransport.write(OppoPackets.buildQueryBattery(seq = nextSeq()))
+        val pidWaiter = CompletableDeferred<String>()
+        val statusWaiter = CompletableDeferred<SwitchStatus>()
+        handshakePidWaiter = pidWaiter
+        handshakeStatusWaiter = statusWaiter
+        try {
+            delay(AppConstants.HANDSHAKE_INITIAL_DELAY_MS)
+            if (transport !== activeTransport) return
+            activeTransport.write(OppoPackets.buildHandshake(seq = nextSeq()))
+            delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
+            if (transport !== activeTransport) return
+            activeTransport.write(OppoPackets.buildQueryProductId(seq = nextSeq()))
+            delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
+            if (transport !== activeTransport) return
+            activeTransport.write(OppoPackets.buildQueryNotificationSupport(seq = nextSeq()))
+            delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
+            if (transport !== activeTransport) return
+            activeTransport.write(OppoPackets.buildQueryStatus(seq = nextSeq()))
+            delay(AppConstants.HANDSHAKE_STEP_DELAY_MS)
+            if (transport !== activeTransport) return
+            activeTransport.write(OppoPackets.buildQueryBattery(seq = nextSeq()))
+
+            // 带短超时并发等待 0x8103 (Product ID) 与 0x810D (开关状态) 落地后再进入 READY，
+            // 避免自动低延迟或磁贴点击在首包未返回前误判 Feature ID 或初始状态。
+            withTimeoutOrNull(AppConstants.HANDSHAKE_RESPONSE_TIMEOUT_MS) {
+                coroutineScope {
+                    launch { pidWaiter.await() }
+                    launch { statusWaiter.await() }
+                }
+            }
+        } finally {
+            if (handshakePidWaiter === pidWaiter) handshakePidWaiter = null
+            if (handshakeStatusWaiter === statusWaiter) handshakeStatusWaiter = null
+        }
     }
 
     private fun startCollectingPackets(activeTransport: PodTransport, mac: String) {
@@ -466,6 +491,7 @@ class LowLatencySession(
                 )
             }
             onModelIdentified(mac, productId, model)
+            handshakePidWaiter?.complete(productId)
             return
         }
 
@@ -491,6 +517,7 @@ class LowLatencySession(
 
         OppoPackets.parseSwitchStatus(packet)?.let { status ->
             applyFeatureUpdates(status.features)
+            handshakeStatusWaiter?.complete(status)
             statusReadbackWaiter?.complete(status)
             return
         }
@@ -584,6 +611,10 @@ class LowLatencySession(
         pendingAcks.clear()
         statusReadbackWaiter?.cancel()
         statusReadbackWaiter = null
+        handshakePidWaiter?.cancel()
+        handshakePidWaiter = null
+        handshakeStatusWaiter?.cancel()
+        handshakeStatusWaiter = null
         val old = transport
         transport = null
         runCatching { old?.close() }

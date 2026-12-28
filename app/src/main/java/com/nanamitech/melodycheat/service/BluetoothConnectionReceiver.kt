@@ -9,11 +9,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import com.nanamitech.melodycheat.MelodyCheatApp
+import com.nanamitech.melodycheat.bluetooth.SessionPhase
+import com.nanamitech.melodycheat.global.AppConstants
 import com.nanamitech.melodycheat.postLog.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 监听 A2DP / HFP Profile 状态变化及经典蓝牙 ACL 连接/断开事件。
@@ -43,6 +47,7 @@ class BluetoothConnectionReceiver : BroadcastReceiver() {
                         handleConnectedEvent(context, mac)
                     }
                     BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                        recentConnectAtMs.remove(mac)
                         repository.handlePhysicalDisconnect(mac)
                     }
                 }
@@ -56,6 +61,20 @@ class BluetoothConnectionReceiver : BroadcastReceiver() {
 
     private suspend fun handleConnectedEvent(context: Context, mac: String) {
         val repository = MelodyCheatApp.repositoryOf(context)
+        val currentSession = repository.sessionState.value
+        val alreadyActiveForMac = currentSession.deviceMac?.equals(mac, ignoreCase = true) == true &&
+            currentSession.phase in setOf(SessionPhase.CONNECTING, SessionPhase.HANDSHAKING, SessionPhase.READY)
+        if (alreadyActiveForMac) {
+            AppLogger.d(TAG, "跳过重复连接广播（目标设备会话已活跃）: $mac")
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        val previous = recentConnectAtMs.put(mac, now)
+        if (previous != null && now - previous < AppConstants.CONNECT_BROADCAST_DEBOUNCE_MS) {
+            AppLogger.d(TAG, "跳过防抖窗口内的重复连接广播: $mac")
+            return
+        }
+
         val config = repository.preferences.getDeviceConfig(mac)
         val settings = repository.preferences.getGlobalSettingsSnapshot()
         if (config.autoEnableLowLatency) {
@@ -80,5 +99,6 @@ class BluetoothConnectionReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "BtReceiver"
+        private val recentConnectAtMs = ConcurrentHashMap<String, Long>()
     }
 }

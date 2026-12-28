@@ -73,10 +73,18 @@ class RfcommTransport(
 
         for (uuidText in probeOrder) {
             val uuid = runCatching { UUID.fromString(uuidText) }.getOrNull() ?: continue
-            val attemptResult = tryConnectWithUuid(uuid, insecure = false)
-                ?: tryConnectWithUuid(uuid, insecure = true)
-            if (attemptResult != null) {
-                val (connectedSocket, isInsecure) = attemptResult
+            val secureAttempt = tryConnectWithUuid(uuid, insecure = false)
+            val attemptResult = if (secureAttempt.isSuccess) {
+                secureAttempt
+            } else {
+                (secureAttempt.exceptionOrNull() as? IOException)?.let { lastError = it }
+                tryConnectWithUuid(uuid, insecure = true).also { insecureAttempt ->
+                    (insecureAttempt.exceptionOrNull() as? IOException)?.let { lastError = it }
+                }
+            }
+            val connectedPair = attemptResult.getOrNull()
+            if (connectedPair != null) {
+                val (connectedSocket, isInsecure) = connectedPair
                 val info = TransportConnectionInfo(
                     uuid = uuidText.uppercase(),
                     isInsecure = isInsecure,
@@ -93,8 +101,9 @@ class RfcommTransport(
             }
         }
 
-        val error = lastError ?: IOException("所有候选 RFCOMM UUID 均连接失败 (${probeOrder.joinToString { AppConstants.shortUuidLabel(it) }})")
-        throw error
+        val uuidSummary = probeOrder.joinToString { AppConstants.shortUuidLabel(it) }
+        val detail = lastError?.message?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
+        throw IOException("所有候选 RFCOMM UUID ($uuidSummary) 均连接失败$detail", lastError)
     }
 
     /** 串行写入 OPOv1 完整报文并记录 TX Hex 日志。 */
@@ -119,7 +128,7 @@ class RfcommTransport(
         scope.cancel()
     }
 
-    private fun tryConnectWithUuid(uuid: UUID, insecure: Boolean): Pair<BluetoothSocket, Boolean>? {
+    private fun tryConnectWithUuid(uuid: UUID, insecure: Boolean): Result<Pair<BluetoothSocket, Boolean>> {
         var candidate: BluetoothSocket? = null
         return try {
             candidate = if (insecure) {
@@ -132,14 +141,14 @@ class RfcommTransport(
                 "尝试 RFCOMM 连接: ${device.address} uuid=${AppConstants.shortUuidLabel(uuid.toString())} insecure=$insecure",
             )
             candidate.connect()
-            candidate to insecure
+            Result.success(candidate to insecure)
         } catch (error: IOException) {
             AppLogger.w(
                 TAG,
                 "RFCOMM 连接失败 uuid=${AppConstants.shortUuidLabel(uuid.toString())} insecure=$insecure: ${error.message}",
             )
             runCatching { candidate?.close() }
-            null
+            Result.failure(error)
         } catch (error: SecurityException) {
             AppLogger.e(TAG, "缺少蓝牙连接权限，无法建立 RFCOMM Socket", error)
             runCatching { candidate?.close() }

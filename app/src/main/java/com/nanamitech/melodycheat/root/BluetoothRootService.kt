@@ -348,20 +348,31 @@ class BluetoothRootService : RootService() {
         }
         if (enable) {
             invokeBooleanMethod(leAudio, "connect", arrayOf(BluetoothDevice::class.java), arrayOf(device))
-            sleepQuietly(800L)
         } else {
-            sleepQuietly(1_200L)
+            sleepQuietly(1_000L)
             acquireA2dpProxy()?.let { a2dp ->
                 setProfileConnectionPolicy(a2dp, device, CONNECTION_POLICY_ALLOWED)
                 invokeBooleanMethod(a2dp, "connect", arrayOf(BluetoothDevice::class.java), arrayOf(device))
             }
-            sleepQuietly(600L)
         }
-        val after = readSnapshotInternal(mac)
+        // 轮询回读确认 LE Audio 实际连接态切换结果，避免盲目返回成功
+        var after = readSnapshotInternal(mac)
+        repeat(3) {
+            val matched = if (enable) after.leAudioConnected else !after.leAudioConnected
+            if (matched) return@repeat
+            sleepQuietly(500L)
+            after = readSnapshotInternal(mac)
+        }
+        val verified = if (enable) after.leAudioConnected else !after.leAudioConnected
         return PolicyResult(
-            success = true,
-            errorCode = RootErrorCode.OK,
-            message = if (enable) "已请求切换标准 LE Audio" else "已关闭 LE Audio 并恢复经典 A2DP",
+            success = verified,
+            errorCode = if (verified) RootErrorCode.OK else RootErrorCode.READBACK_MISMATCH,
+            message = when {
+                enable && verified -> "已成功切换至标准 LE Audio (LC3)"
+                enable -> "已下发 LE Audio 切换策略，但回读尚未建立 LE Audio 连接"
+                verified -> "已关闭 LE Audio 并恢复经典 A2DP"
+                else -> "已请求关闭 LE Audio，但回读仍处于连接状态"
+            },
             snapshotAfter = after,
         )
     }
@@ -392,31 +403,62 @@ class BluetoothRootService : RootService() {
             return PolicyResult(true, RootErrorCode.OK, "音频策略已还原", readSnapshotInternal(mac))
         }
 
+        val device = resolveRemoteDevice(mac) ?: return PolicyResult(
+            success = false,
+            errorCode = RootErrorCode.DEVICE_NOT_FOUND,
+            message = "未找到目标蓝牙设备，保留还原快照",
+            snapshotAfter = current,
+        )
+
+        var restoredAny = true
         if (!restoreParam.wasLeAudioEnabled && (current.leAudioEnabled || current.leAudioConnected)) {
-            applyStandardLeAudio(mac, enable = false)
+            val leaResult = applyStandardLeAudio(mac, enable = false)
+            restoredAny = restoredAny && leaResult.success
         }
 
         if (restoreParam.codecType >= 0) {
             val a2dp = acquireA2dpProxy()
-            val device = resolveRemoteDevice(mac)
-            if (a2dp != null && device != null) {
-                setCodecConfigPreference(
-                    a2dp = a2dp,
-                    device = device,
-                    codecType = restoreParam.codecType,
-                    sampleRate = restoreParam.sampleRate,
-                    bitsPerSample = restoreParam.bitsPerSample,
-                    channelMode = restoreParam.channelMode,
-                    specific1 = restoreParam.codecSpecific1,
-                    specific2 = restoreParam.codecSpecific2,
-                    specific3 = restoreParam.codecSpecific3,
-                    specific4 = restoreParam.codecSpecific4,
+            if (a2dp == null || !isDeviceConnectedInProfile(a2dp, device)) {
+                return PolicyResult(
+                    success = false,
+                    errorCode = RootErrorCode.PROFILE_UNAVAILABLE,
+                    message = "耳机当前未连接 A2DP，保留快照待下次重连自动恢复",
+                    snapshotAfter = readSnapshotInternal(mac),
                 )
-                sleepQuietly(450L)
             }
+            val written = setCodecConfigPreference(
+                a2dp = a2dp,
+                device = device,
+                codecType = restoreParam.codecType,
+                sampleRate = restoreParam.sampleRate,
+                bitsPerSample = restoreParam.bitsPerSample,
+                channelMode = restoreParam.channelMode,
+                specific1 = restoreParam.codecSpecific1,
+                specific2 = restoreParam.codecSpecific2,
+                specific3 = restoreParam.codecSpecific3,
+                specific4 = restoreParam.codecSpecific4,
+            )
+            if (!written) {
+                return PolicyResult(
+                    success = false,
+                    errorCode = RootErrorCode.REFLECTION_FAILED,
+                    message = "恢复原 A2DP Codec 配置失败，保留快照",
+                    snapshotAfter = readSnapshotInternal(mac),
+                )
+            }
+            sleepQuietly(450L)
         }
         val after = readSnapshotInternal(mac)
-        return PolicyResult(true, RootErrorCode.OK, "已按历史快照恢复音频配置 (${after.summaryLine()})", after)
+        return PolicyResult(
+            success = restoredAny,
+            errorCode = if (restoredAny) RootErrorCode.OK else RootErrorCode.READBACK_MISMATCH,
+            message = if (restoredAny) {
+                "已按历史快照恢复音频配置 (${after.summaryLine()})"
+            } else {
+                "部分音频策略未能确认还原，保留快照"
+            },
+            snapshotAfter = after,
+        )
     }
 
     private fun collectBluetoothDiagnosticsInternal(mac: String): String {

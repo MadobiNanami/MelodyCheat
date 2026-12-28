@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.io.IOException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,11 +32,14 @@ class LowLatencySessionTest {
     private class FakePodTransport(
         private val rejectSwitchWrite: Boolean = false,
         private val ignoreWriteInReadback: Boolean = false,
+        private val responseDelayMs: Long = 0L,
+        private val initialGameModeState: Boolean = false,
+        private val connectFailure: IOException? = null,
     ) : PodTransport {
         private val _incoming = MutableSharedFlow<ByteArray>(extraBufferCapacity = 32)
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val sentCommands = mutableListOf<Int>()
-        var gameModeState = false
+        var gameModeState = initialGameModeState
 
         override var isConnected: Boolean = false
             private set
@@ -46,6 +50,7 @@ class LowLatencySessionTest {
         override val incomingPackets: Flow<ByteArray> = _incoming.asSharedFlow()
 
         override suspend fun connect(): TransportConnectionInfo {
+            connectFailure?.let { throw it }
             isConnected = true
             return TransportConnectionInfo(uuid = AppConstants.UUID_OPPO_MODERN).also {
                 connectionInfo = it
@@ -58,6 +63,7 @@ class LowLatencySessionTest {
             val payload = OppoPackets.payloadOf(packet) ?: byteArrayOf()
             sentCommands += cmd
             scope.launch {
+                if (responseDelayMs > 0L) delay(responseDelayMs)
                 when (cmd) {
                     OppoCmd.HANDSHAKE -> _incoming.emit(
                         OppoPackets.buildPacket(OppoCmd.HANDSHAKE_RESPONSE, seq, byteArrayOf(0x00, 0x01)),
@@ -166,5 +172,39 @@ class LowLatencySessionTest {
         assertEquals(false, session.state.value.lowLatencyEnabled)
 
         session.disconnect()
+    }
+
+    @Test
+    fun `connect waits for delayed 0x8103 and 0x810D responses before entering READY`() = runBlocking {
+        val fake = FakePodTransport(responseDelayMs = 180L, initialGameModeState = true)
+        val session = LowLatencySession(
+            modelRegistry = testRegistry(),
+            transportFactory = { _, _, _ -> fake },
+        )
+
+        assertTrue(session.connect("AA:BB:CC:DD:EE:FF", "Unknown Bud", AppConstants.RFCOMM_PROBE_UUIDS))
+        // 无需额外 delay，进入 READY 时 Product ID、机型与初始低延迟状态应已就绪
+        val ready = session.state.value
+        assertEquals(SessionPhase.READY, ready.phase)
+        assertEquals("067410", ready.productId)
+        assertEquals("OPPO Enco X3", ready.matchedModel?.name)
+        assertEquals(true, ready.lowLatencyEnabled)
+
+        session.disconnect()
+    }
+
+    @Test
+    fun `connect failure preserving underlying socket error triggers conflict detection`() = runBlocking {
+        val fake = FakePodTransport(
+            connectFailure = IOException("所有候选 RFCOMM UUID 均连接失败: read failed, socket might closed or timeout"),
+        )
+        val session = LowLatencySession(
+            modelRegistry = testRegistry(),
+            transportFactory = { _, _, _ -> fake },
+        )
+
+        assertFalse(session.connect("AA:BB:CC:DD:EE:FF", "OPPO Enco X3", AppConstants.RFCOMM_PROBE_UUIDS))
+        assertEquals(SessionPhase.ERROR, session.state.value.phase)
+        assertTrue(session.state.value.possibleConflict)
     }
 }
